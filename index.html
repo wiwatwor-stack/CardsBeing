@@ -1,0 +1,1760 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TCG Card Colletions &amp; Master Set Tracker — แอปสะสมการ์ดเกม &amp; สรุปชุดการ์ด</title>
+  <!-- Google Fonts: Prompt สำหรับภาษาไทยที่อ่านง่ายบนมือถือ -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Prompt', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              900: '#312e81',
+            },
+            walnut: {
+              800: '#2c221e',
+              900: '#1f1714',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* ป้องกันการเด้งหรือเลื่อนแนวนอนบนมือถือ และปรับแต่ง Scrollbar */
+    html, body {
+      overscroll-behavior-y: contain;
+      -webkit-tap-highlight-color: transparent;
+      background-color: #f8fafc;
+    }
+    /* ซ่อนลูกศรในช่องกรอกตัวเลข */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+    /* แอนิเมชันนุ่มนวลสำหรับ Modal และ Toast */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.2s ease-out forwards;
+    }
+    /* สไตล์ปุ่มกดแบบนูนนุ่มมือสำหรับมือถือ */
+    .btn-press:active {
+      transform: scale(0.96);
+    }
+  </style>
+</head>
+<body class="font-sans text-slate-800 antialiased pb-24 select-none">
+
+  <!-- ==================== HEADER (ส่วนหัวแอป) ==================== -->
+  <header class="sticky top-0 z-30 bg-walnut-900 text-white shadow-md">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <!-- ไอคอนการ์ด SVG -->
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-inner">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="4" y="3" width="12" height="16" rx="2" />
+            <path d="M8 7h4M8 11h4M16 7h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-1" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold leading-tight tracking-wide">TCG Card Colletions &amp; Master Set Tracker</h1>
+          <p class="text-[11px] text-amber-200/80">แอปสะสมการ์ดเกม &amp; สรุปชุดการ์ด</p>
+        </div>
+      </div>
+
+      <!-- ปุ่มสำรองข้อมูล / ตั้งค่า -->
+      <div class="flex items-center gap-2">
+      <button onclick="openCloudModal()" class="btn-press flex items-center gap-1.5 bg-indigo-500/30 hover:bg-indigo-500/50 text-xs font-medium px-3 py-2 rounded-xl border border-white/10 transition">
+        <span>☁️</span><span id="cloud-status-label">ตั้งค่าซิงก์</span>
+      </button>
+      <button onclick="openBackupModal()" class="btn-press flex items-center gap-1.5 bg-white/10 hover:bg-white/20 active:bg-white/25 text-xs font-medium px-3 py-2 rounded-xl border border-white/10 transition">
+        <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+        </svg>
+        <span>สำรอง/ส่งออก</span>
+      </button>
+      </div>
+    </div>
+
+    <!-- แถบนำทางหลัก (Tabs) -->
+    <nav class="bg-walnut-800/95 border-t border-white/10">
+      <div class="max-w-3xl mx-auto px-3 py-1.5 grid grid-cols-2 gap-2">
+        <button id="tab-dashboard" onclick="switchTab('dashboard')" class="btn-press py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition bg-indigo-600 text-white shadow">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+          </svg>
+          <span>1. ภาพรวมสรุปครบชุด</span>
+        </button>
+        <button id="tab-stock" onclick="switchTab('stock')" class="btn-press py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition text-slate-300 hover:text-white hover:bg-white/5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+          </svg>
+          <span>2. นับสต๊อกรายใบ</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="max-w-3xl mx-auto px-3 sm:px-4 pt-4">
+
+    <!-- ==================== VIEW 1: DASHBOARD สรุปผล ==================== -->
+    <section id="view-dashboard" class="space-y-4 animate-fade-in">
+      
+      <!-- การ์ดสถิติรวมทั้งหมด -->
+      <div class="bg-gradient-to-br from-indigo-600 via-indigo-700 to-purple-800 rounded-2xl p-4 sm:p-5 text-white shadow-lg">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-medium uppercase tracking-wider text-indigo-200">สรุปคลังการ์ดเกมทั้งหมด</span>
+          <button onclick="openSeriesModal()" class="btn-press bg-white text-indigo-700 hover:bg-indigo-50 text-xs font-bold px-3 py-1.5 rounded-xl shadow flex items-center gap-1">
+            <span>+ เพิ่มรุ่นการ์ดใหม่</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5 text-center">
+          <div class="bg-white/10 backdrop-blur-sm rounded-xl p-2.5 border border-white/10">
+            <div id="stat-total-series" class="text-xl sm:text-2xl font-bold">0</div>
+            <div class="text-[11px] text-indigo-100 mt-0.5">จำนวนรุ่น/ชุด</div>
+          </div>
+          <div class="bg-emerald-500/25 backdrop-blur-sm rounded-xl p-2.5 border border-emerald-300/30">
+            <div id="stat-total-complete-sets" class="text-xl sm:text-2xl font-bold text-emerald-300">0</div>
+            <div class="text-[11px] text-emerald-100 mt-0.5">ครบชุดรวม (ชุด)</div>
+          </div>
+          <div class="bg-white/10 backdrop-blur-sm rounded-xl p-2.5 border border-white/10">
+            <div id="stat-total-cards" class="text-xl sm:text-2xl font-bold">0</div>
+            <div class="text-[11px] text-indigo-100 mt-0.5">การ์ดในสต๊อก (ใบ)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- แถบแจ้งเตือนหากมีข้อมูลตัวอย่าง -->
+      <div id="sample-banner" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+        <div class="text-xs text-amber-800">
+          <span class="font-semibold">💡 โหมดข้อมูลตัวอย่าง:</span> คุณสามารถทดลองกดนับสต๊อกหรือแนบรูปภาพได้ทันที หรือลบตัวอย่างเพื่อเริ่มสร้างชุดของคุณเอง
+        </div>
+        <button onclick="confirmClearSamples()" class="btn-press shrink-0 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold px-3 py-2 rounded-xl">
+          ล้างตัวอย่าง
+        </button>
+      </div>
+
+      <!-- หัวข้อตารางสรุปแต่ละรุ่น -->
+      <div class="flex items-center justify-between pt-1">
+        <h2 class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-1.5">
+          <span>📋 สรุปจำนวนครบชุดแยกตามรุ่น</span>
+        </h2>
+        <span class="text-xs text-slate-500">แตะที่รุ่นเพื่อเปิดนับสต๊อก</span>
+      </div>
+
+      <!-- รายการสรุปแต่ละรุ่น (Render via JS) -->
+      <div id="dashboard-series-list" class="space-y-3"></div>
+
+    </section>
+
+    <!-- ==================== VIEW 2: STOCK MANAGER นับสต๊อกรายใบ ==================== -->
+    <section id="view-stock" class="hidden space-y-3.5 animate-fade-in">
+      
+      <!-- ตัวเลือกรุ่นการ์ด + ปุ่มจัดการรุ่น -->
+      <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <label for="series-selector" class="text-xs font-semibold text-slate-500">กำลังจัดการรุ่นการ์ด:</label>
+          <div class="flex items-center gap-1.5">
+            <button onclick="openSeriesModal(currentSeriesId)" class="btn-press text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium px-2.5 py-1.5 rounded-lg flex items-center gap-1">
+              <span>✏️ แก้ไขรุ่น</span>
+            </button>
+            <button onclick="openSeriesModal()" class="btn-press text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold px-2.5 py-1.5 rounded-lg">
+              + รุ่นใหม่
+            </button>
+          </div>
+        </div>
+
+        <select id="series-selector" onchange="onSelectSeriesChange(this.value)" class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-sm sm:text-base font-semibold rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <!-- Options generated by JS -->
+        </select>
+
+        <!-- สรุปผลแบบย่อของรุ่นที่กำลังเลือก -->
+        <div id="active-series-summary" class="bg-slate-50 rounded-xl p-3 border border-slate-200/70">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- แถบค้นหาและตัวกรองการ์ด -->
+      <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200/80 space-y-2.5">
+        <div class="relative">
+          <input type="text" id="card-search-input" oninput="renderCardGrid()" placeholder="ค้นหาเลขที่การ์ด (เช่น 001) หรือชื่อการ์ด..." class="w-full pl-9 pr-8 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute right-2.5 top-2 text-slate-400 hover:text-slate-600 text-xs font-bold px-1.5 py-0.5">✕</button>
+        </div>
+
+        <!-- ปุ่มกรองสถานะ -->
+        <div class="flex gap-1.5 overflow-x-auto pb-0.5 text-xs font-medium">
+          <button onclick="setCardFilter('all')" id="filter-all" class="btn-press shrink-0 px-3 py-1.5 rounded-lg bg-indigo-600 text-white">ทั้งหมด</button>
+          <button onclick="setCardFilter('missing')" id="filter-missing" class="btn-press shrink-0 px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200">ขาด (0 ใบ)</button>
+          <button onclick="setCardFilter('bottleneck')" id="filter-bottleneck" class="btn-press shrink-0 px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200">ใบที่ทำให้ไม่ครบชุดถัดไป</button>
+          <button onclick="setCardFilter('instock')" id="filter-instock" class="btn-press shrink-0 px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200">มีสต๊อกแล้ว</button>
+        </div>
+      </div>
+
+      <!-- รายการการ์ดแต่ละใบ (Grid/List) -->
+      <div id="cards-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+    </section>
+  </main>
+
+  <!-- ==================== MODAL 1: เพิ่ม / แก้ไขรุ่นการ์ด ==================== -->
+  <div id="series-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl p-5 shadow-2xl animate-fade-in space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 id="series-modal-title" class="text-base font-bold text-slate-800">เพิ่มรุ่นการ์ดใหม่</h3>
+        <button onclick="closeSeriesModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <form id="series-form" onsubmit="saveSeries(event)" class="space-y-3.5">
+        <input type="hidden" id="edit-series-id" />
+        
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อรุ่น / รหัสชุดการ์ด <span class="text-rose-500">*</span></label>
+          <input type="text" id="series-name-input" required placeholder="เช่น SV8a เท라스ตัลเฟส, ชุดเริ่มต้น A" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">จำนวนการ์ดทั้งหมดใน 1 ชุด (ใบ) <span class="text-rose-500">*</span></label>
+          <input type="number" id="series-count-input" required min="1" max="500" placeholder="เช่น 50 หรือ 102" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <p class="text-[11px] text-slate-500 mt-1">ระบบจะสร้างช่องการ์ดตั้งแต่ 001 ถึงจำนวนที่คุณระบุให้อัตโนมัติ (สูงสุด 500 ใบต่อรุ่น)</p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">หมายเหตุเพิ่มเติม (ไม่บังคับ)</label>
+          <input type="text" id="series-note-input" placeholder="เช่น ชุดภาษาไทย, ไม่รวมการ์ด Secret" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <!-- ส่วนแนบภาพหน้าปกรุ่นการ์ดในหน้าต่างเพิ่ม/แก้ไขรุ่น -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">ภาพหน้าปกรุ่น / กล่องการ์ด (ไม่บังคับ)</label>
+          <div class="flex items-center gap-3 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+            <div class="w-16 h-16 rounded-xl bg-white border border-slate-200 overflow-hidden flex items-center justify-center shrink-0">
+              <img id="series-modal-cover-preview" src="" alt="ตัวอย่างภาพรุ่น" class="w-full h-full object-cover hidden" />
+              <div id="series-modal-cover-placeholder" class="text-slate-300 flex flex-col items-center justify-center">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+                </svg>
+              </div>
+            </div>
+            <div class="flex-1 space-y-1.5">
+              <div class="flex flex-wrap gap-1.5">
+                <label class="btn-press cursor-pointer bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold px-3 py-1.5 rounded-lg border border-indigo-200 inline-flex items-center gap-1">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                  </svg>
+                  <span>เลือกภาพ / ถ่ายรูป</span>
+                  <input type="file" accept="image/*" class="hidden" onchange="handleSeriesModalCoverUpload(event)" />
+                </label>
+                <button type="button" id="series-modal-remove-cover-btn" onclick="removeSeriesModalCover()" class="hidden btn-press bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-rose-200">
+                  ลบภาพ
+                </button>
+              </div>
+              <p class="text-[10px] text-slate-400">บีบอัดภาพอัตโนมัติ ประหยัดพื้นที่บนมือถือ</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-2 flex items-center justify-between gap-2">
+          <button type="button" id="delete-series-btn" onclick="deleteCurrentEditingSeries()" class="hidden btn-press px-3.5 py-2.5 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-semibold">
+            🗑️ ลบรุ่นนี้
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" onclick="closeSeriesModal()" class="btn-press px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">ยกเลิก</button>
+            <button type="submit" class="btn-press px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow">บันทึกข้อมูล</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: ดูภาพการ์ดขนาดใหญ่ & แก้ไขชื่อการ์ด ==================== -->
+  <div id="card-detail-modal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl p-4 shadow-2xl animate-fade-in space-y-3">
+      <div class="flex items-center justify-between">
+        <span id="modal-card-badge" class="text-xs font-bold bg-indigo-100 text-indigo-700 px-2.5 py-1 rounded-lg">#001</span>
+        <button onclick="closeCardDetailModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <!-- พื้นที่แสดงรูปภาพ -->
+      <div class="w-full aspect-[3/4] max-h-72 bg-slate-100 rounded-xl overflow-hidden flex items-center justify-center border border-slate-200 relative">
+        <img id="modal-card-img" src="" alt="ภาพการ์ด" class="w-full h-full object-contain hidden" />
+        <div id="modal-card-no-img" class="text-center p-4 text-slate-400">
+          <svg class="w-12 h-12 mx-auto mb-1 opacity-50" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+          </svg>
+          <p class="text-xs">ยังไม่มีภาพการ์ดใบนี้</p>
+        </div>
+      </div>
+
+      <!-- ปุ่มจัดการรูปภาพ -->
+      <div class="grid grid-cols-2 gap-2">
+        <label class="btn-press cursor-pointer bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 border border-indigo-200">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span>ถ่ายรูป / เลือกภาพ</span>
+          <input type="file" accept="image/*" class="hidden" onchange="handleModalImageUpload(event)" />
+        </label>
+        <button id="modal-remove-img-btn" onclick="removeModalCardImage()" class="btn-press bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold py-2.5 px-3 rounded-xl border border-rose-200">
+          ลบรูปภาพ
+        </button>
+      </div>
+
+      <!-- ชื่อการ์ด -->
+      <div>
+        <label class="block text-[11px] font-semibold text-slate-500 mb-1">ชื่อการ์ด / รายละเอียด (แก้ไขได้)</label>
+        <input type="text" id="modal-card-name-input" oninput="updateModalCardName(this.value)" placeholder="ระบุชื่อการ์ด เช่น พิคาชู ex, มังกรเพลิง..." class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+      </div>
+
+      <button onclick="closeCardDetailModal()" class="btn-press w-full py-2.5 bg-slate-800 text-white text-xs font-bold rounded-xl">เสร็จสิ้น</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2.5: ดูภาพปกรุ่นการ์ดขนาดใหญ่ (Lightbox) ==================== -->
+  <div id="series-cover-modal" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl p-4 shadow-2xl animate-fade-in space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <h3 id="cover-modal-title" class="text-sm font-bold text-slate-800 truncate">ภาพปกรุ่นการ์ด</h3>
+        <button onclick="closeSeriesCoverModal()" class="w-8 h-8 shrink-0 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <div class="w-full aspect-square max-h-80 bg-slate-100 rounded-xl overflow-hidden flex items-center justify-center border border-slate-200">
+        <img id="cover-modal-img" src="" alt="ภาพปกรุ่นการ์ด" class="w-full h-full object-contain hidden" />
+        <div id="cover-modal-no-img" class="text-center p-4 text-slate-400">
+          <svg class="w-12 h-12 mx-auto mb-1 opacity-50" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+          </svg>
+          <p class="text-xs">ยังไม่มีภาพประจำรุ่นนี้</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <label class="btn-press cursor-pointer bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 border border-indigo-200">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span>แนบ / เปลี่ยนภาพ</span>
+          <input type="file" accept="image/*" class="hidden" onchange="handleCoverModalUpload(event)" />
+        </label>
+        <button id="cover-modal-remove-btn" onclick="removeCoverFromModal()" class="btn-press bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold py-2.5 px-3 rounded-xl border border-rose-200">
+          ลบภาพรุ่น
+        </button>
+      </div>
+
+      <button onclick="closeSeriesCoverModal()" class="btn-press w-full py-2.5 bg-slate-800 text-white text-xs font-bold rounded-xl">ปิดหน้าต่าง</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: สำรองข้อมูล / Export / Import ==================== -->
+  <div id="backup-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl p-5 shadow-2xl animate-fade-in space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-800">สำรองข้อมูลและส่งออกรายงาน</h3>
+        <button onclick="closeBackupModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2">
+          <p class="font-bold text-slate-700">1. ส่งออกสรุปเป็นไฟล์ Excel / CSV</p>
+          <p class="text-slate-500">ดาวน์โหลดตารางสรุปจำนวนครบชุดและรายการการ์ดทุกใบ เปิดดูใน Excel หรือ Google Sheets ได้ทันที</p>
+          <button onclick="exportToCSV()" class="btn-press w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-xs">
+            📊 ดาวน์โหลดไฟล์ CSV (Excel)
+          </button>
+        </div>
+
+        <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2">
+          <p class="font-bold text-slate-700">2. สำรองข้อมูลทั้งระบบ (รวมรูปภาพการ์ด)</p>
+          <p class="text-slate-500">บันทึกไฟล์สำรอง (.json) เก็บไว้ในเครื่อง เพื่อย้ายไปเปิดบนมือถือเครื่องอื่น</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="exportToJSON()" class="btn-press py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl">
+              💾 สำรองไฟล์ JSON
+            </button>
+            <label class="btn-press cursor-pointer py-2.5 bg-white hover:bg-slate-100 text-slate-700 font-bold rounded-xl border border-slate-300 text-center">
+              📂 กู้คืนไฟล์ JSON
+              <input type="file" accept=".json" class="hidden" onchange="importFromJSON(event)" />
+            </label>
+          </div>
+        </div>
+
+        <div class="pt-1 flex items-center justify-between text-[11px] text-slate-400">
+          <span id="storage-usage-text">พื้นที่จัดเก็บในเครื่อง: คำนวณ...</span>
+          <button onclick="resetAllDataConfirm()" class="text-rose-500 hover:underline font-medium">ล้างข้อมูลทั้งหมด</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CLOUD SYNC / ACCOUNT MODAL ==================== -->
+  <div id="cloud-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl p-5 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div><h3 class="text-base font-bold text-slate-800">☁️ ซิงก์ข้อมูลข้ามอุปกรณ์</h3><p class="text-[11px] text-slate-500">ใช้บัญชีเดียวกันบนมือถือและคอมพิวเตอร์</p></div>
+        <button onclick="closeCloudModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-bold">✕</button>
+      </div>
+      <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-3 text-xs text-indigo-900 space-y-1">
+        <p class="font-bold">ขั้นตอนเริ่มต้น</p>
+        <p>1. สร้างโปรเจกต์ฟรีที่ Supabase</p><p>2. วาง Project URL และ anon/publishable key ด้านล่าง</p><p>3. ตั้งค่าฐานข้อมูลตามไฟล์ SQL ที่แนบมาด้วย</p><p>4. สมัครหรือเข้าสู่ระบบด้วยอีเมลเดียวกันในทุกอุปกรณ์</p>
+        <a class="inline-block underline font-semibold" href="https://supabase.com/dashboard" target="_blank" rel="noopener">เปิด Supabase Dashboard ↗</a>
+      </div>
+      <div class="space-y-2">
+        <label class="block text-xs font-semibold text-slate-700">Supabase Project URL</label>
+        <input id="supabase-url" type="url" placeholder="https://xxxxxxxx.supabase.co" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl" />
+        <label class="block text-xs font-semibold text-slate-700">Supabase anon / publishable key</label>
+        <input id="supabase-key" type="password" placeholder="วาง anon หรือ publishable key" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl" autocomplete="off" />
+        <button onclick="saveCloudConfig()" class="w-full py-2.5 rounded-xl bg-slate-800 text-white text-xs font-bold">บันทึกการตั้งค่า Supabase</button>
+      </div>
+      <div class="border-t border-slate-100 pt-3 space-y-2">
+        <div id="cloud-account-status" class="text-xs text-slate-500">ยังไม่ได้เชื่อมต่อบัญชี</div>
+        <label class="block text-xs font-semibold text-slate-700">อีเมล</label>
+        <input id="cloud-email" type="email" placeholder="you@example.com" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl" autocomplete="username" />
+        <label class="block text-xs font-semibold text-slate-700">รหัสผ่าน</label>
+        <input id="cloud-password" type="password" placeholder="อย่างน้อย 6 ตัวอักษร" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl" autocomplete="current-password" />
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="cloudSignIn()" class="py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">เข้าสู่ระบบ</button>
+          <button onclick="cloudSignUp()" class="py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">สมัครสมาชิก</button>
+        </div>
+        <button id="cloud-signout-btn" onclick="cloudSignOut()" class="hidden w-full py-2 rounded-xl bg-rose-50 text-rose-700 text-xs font-semibold">ออกจากระบบ</button>
+      </div>
+      <p class="text-[10px] leading-relaxed text-slate-400">ความปลอดภัย: ใช้เฉพาะ anon/publishable key ในหน้าเว็บเท่านั้น ห้ามนำ service_role key มาใส่ ข้อมูลแต่ละบัญชีถูกจำกัดด้วย Row Level Security (RLS)</p>
+    </div>
+  </div>
+
+  <!-- ==================== CUSTOM CONFIRMATION DIALOG (แทน confirm() ของเบราว์เซอร์) ==================== -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-xs rounded-2xl p-5 shadow-2xl animate-fade-in space-y-4 text-center">
+      <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto text-xl font-bold">!</div>
+      <div>
+        <h4 id="confirm-title" class="text-base font-bold text-slate-800">ยืนยันการทำรายการ</h4>
+        <p id="confirm-message" class="text-xs text-slate-500 mt-1">คุณแน่ใจหรือไม่?</p>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="closeConfirmModal()" class="btn-press py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">ยกเลิก</button>
+        <button id="confirm-yes-btn" class="btn-press py-2.5 rounded-xl bg-rose-600 text-white text-xs font-bold">ยืนยัน</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900/95 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2 transition-all">
+    <span id="toast-icon">✅</span>
+    <span id="toast-msg">บันทึกสำเร็จ</span>
+  </div>
+
+  <!-- Supabase client for optional cloud sync -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+  <script>
+    /**
+     * โครงสร้างข้อมูลหลัก (State Management)
+     * เก็บลงใน localStorage ภายใต้คีย์ 'tcg_stock_tracker_v1'
+     */
+    const STORAGE_KEY = 'tcg_stock_tracker_v1';
+
+    let appState = {
+      series: [],
+      activeSeriesId: null,
+      isSampleData: false
+    };
+
+    let currentTab = 'dashboard';
+    let currentFilter = 'all';
+    let currentSeriesId = null;
+    let modalCardIndex = null;
+    let modalCoverSeriesId = null;
+    let tempSeriesModalCover = null;
+    let confirmCallback = null;
+
+    // ==================== INITIALIZATION ====================
+    const CLOUD_CONFIG_KEY = 'tcg_stock_tracker_supabase_config_v1';
+    let supabaseClient = null;
+    let cloudUser = null;
+    let cloudChannel = null;
+    let cloudSaveTimer = null;
+    let applyingCloudState = false;
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      loadState();
+      if (!appState.series || appState.series.length === 0) initSampleData();
+      if (!appState.activeSeriesId && appState.series.length > 0) appState.activeSeriesId = appState.series[0].id;
+      currentSeriesId = appState.activeSeriesId;
+      renderAll();
+      restoreCloudConfig();
+    });
+
+    /**
+     * สร้างข้อมูลตัวอย่างเริ่มต้น 2 รุ่น เพื่อให้ผู้ใช้ทดสอบการทำงานได้ทันที
+     */
+    function initSampleData() {
+      const sample1Cards = [
+        { number: '001', name: 'มังกรเพลิงเริ่มต้น', qty: 3, image: createPlaceholderCardSVG('#ef4444', '001', '🔥') },
+        { number: '002', name: 'เต่าวารีพิทักษ์', qty: 2, image: createPlaceholderCardSVG('#3b82f6', '002', '💧') },
+        { number: '003', name: 'พฤกษาโบราณ', qty: 2, image: createPlaceholderCardSVG('#10b981', '003', '🌿') },
+        { number: '004', name: 'สายฟ้าคำราม', qty: 4, image: createPlaceholderCardSVG('#f59e0b', '004', '⚡') },
+        { number: '005', name: 'อัศวินแสงศักดิ์สิทธิ์', qty: 2, image: createPlaceholderCardSVG('#8b5cf6', '005', '✨') }
+      ];
+
+      const sample2Cards = Array.from({ length: 10 }, (_, idx) => {
+        const num = String(idx + 1).padStart(3, '0');
+        // จำลองว่าใบที่ 004 และ 008 ยังขาด (qty = 0) เพื่อแสดงให้เห็นการทำงานของระบบเช็กครบชุด
+        const qty = (idx === 3 || idx === 7) ? 0 : (idx % 3) + 1;
+        return {
+          number: num,
+          name: idx === 3 ? 'การ์ดแรร์ (ขาดใบนี้)' : idx === 7 ? 'การ์ดเวทมนตร์ (ขาดใบนี้)' : `การ์ดชุด B #${num}`,
+          qty: qty,
+          image: null
+        };
+      });
+
+      appState = {
+        isSampleData: true,
+        activeSeriesId: 'series_sample_1',
+        series: [
+          {
+            id: 'series_sample_1',
+            name: 'ตัวอย่างรุ่น A (ชุดเล็ก 5 ใบ)',
+            totalCards: 5,
+            note: 'ครบแล้ว 2 ชุดเต็ม (ทุกใบมีอย่างน้อย 2 ใบ)',
+            coverImage: createPlaceholderSeriesCoverSVG('#4f46e5', 'SET A', '🔥'),
+            cards: sample1Cards
+          },
+          {
+            id: 'series_sample_2',
+            name: 'ตัวอย่างรุ่น B (ชุดกลาง 10 ใบ)',
+            totalCards: 10,
+            note: 'ขาดใบที่ 004 และ 008 ถึงจะครบชุดแรก',
+            coverImage: null,
+            cards: sample2Cards
+          }
+        ]
+      };
+      saveState();
+    }
+
+    /**
+     * สร้างภาพหน้าปกรุ่นตัวอย่างด้วย SVG Data URL
+     */
+    function createPlaceholderSeriesCoverSVG(color, label, emoji) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
+        <defs>
+          <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="${color}" />
+            <stop offset="100%" stop-color="#1e1b4b" />
+          </linearGradient>
+        </defs>
+        <rect width="200" height="200" rx="20" fill="url(#g)" />
+        <circle cx="100" cy="84" r="46" fill="white" fill-opacity="0.14" />
+        <text x="100" y="92" font-size="48" text-anchor="middle" dominant-baseline="middle">${emoji}</text>
+        <text x="100" y="162" font-family="sans-serif" font-weight="bold" font-size="22" fill="white" text-anchor="middle" letter-spacing="2">${label}</text>
+      </svg>`;
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    }
+
+    /**
+     * สร้างภาพการ์ดตัวอย่างขนาดเล็กด้วย SVG Data URL
+     */
+    function createPlaceholderCardSVG(color, num, emoji) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="220" viewBox="0 0 160 220">
+        <rect width="160" height="220" rx="14" fill="${color}" />
+        <rect x="10" y="10" width="140" height="200" rx="10" fill="white" fill-opacity="0.18" />
+        <text x="80" y="115" font-size="54" text-anchor="middle" dominant-baseline="middle">${emoji}</text>
+        <text x="80" y="185" font-family="sans-serif" font-weight="bold" font-size="18" fill="white" text-anchor="middle">#${num}</text>
+      </svg>`;
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          appState = JSON.parse(raw);
+        }
+      } catch (e) {
+        console.error('Error loading from localStorage:', e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        showToast('⚠️ พื้นที่จัดเก็บเต็ม กรุณาลบรูปบางส่วนหรือสำรองข้อมูล', '⚠️');
+      }
+      if (cloudUser && supabaseClient && !applyingCloudState) {
+        clearTimeout(cloudSaveTimer);
+        cloudSaveTimer = setTimeout(() => saveStateToCloud(), 650);
+      }
+    }
+
+    // ==================== SUPABASE CLOUD SYNC ====================
+    function restoreCloudConfig() {
+      try {
+        const cfg = JSON.parse(localStorage.getItem(CLOUD_CONFIG_KEY) || 'null');
+        if (cfg?.url && cfg?.key) {
+          document.getElementById('supabase-url').value = cfg.url;
+          document.getElementById('supabase-key').value = cfg.key;
+          connectSupabase(cfg.url, cfg.key, true);
+        }
+      } catch (e) { console.warn('Cloud config not available', e); }
+    }
+
+    function openCloudModal() {
+      document.getElementById('cloud-modal').classList.remove('hidden');
+      updateCloudAccountUI();
+    }
+    function closeCloudModal() { document.getElementById('cloud-modal').classList.add('hidden'); }
+
+    function saveCloudConfig() {
+      const url = document.getElementById('supabase-url').value.trim().replace(/\/$/, '');
+      const key = document.getElementById('supabase-key').value.trim();
+      if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url) || !key) {
+        showToast('กรุณาตรวจสอบ Project URL และ anon/publishable key', '⚠️'); return;
+      }
+      localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify({ url, key }));
+      connectSupabase(url, key, false);
+    }
+
+    async function connectSupabase(url, key, quiet) {
+      if (!window.supabase?.createClient) {
+        if (!quiet) showToast('โหลด Supabase SDK ไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ต', '⚠️'); return;
+      }
+      try {
+        if (cloudChannel && supabaseClient) await supabaseClient.removeChannel(cloudChannel);
+        supabaseClient = window.supabase.createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+        const { data, error } = await supabaseClient.auth.getSession();
+        if (error) throw error;
+        if (data.session) await handleCloudSession(data.session);
+        supabaseClient.auth.onAuthStateChange((_event, session) => {
+          setTimeout(() => {
+            if (session) handleCloudSession(session);
+            else { cloudUser = null; stopCloudRealtime(); updateCloudAccountUI(); updateCloudStatus('ตั้งค่าซิงก์'); }
+          }, 0);
+        });
+        updateCloudAccountUI();
+        if (!quiet) showToast('บันทึกการตั้งค่า Supabase แล้ว', '☁️');
+      } catch (err) {
+        console.error(err); if (!quiet) showToast('เชื่อมต่อ Supabase ไม่สำเร็จ: ' + (err.message || ''), '⚠️');
+      }
+    }
+
+    async function cloudSignUp() {
+      if (!supabaseClient) { showToast('กรุณาบันทึกการตั้งค่า Supabase ก่อน', '⚠️'); return; }
+      const email = document.getElementById('cloud-email').value.trim();
+      const password = document.getElementById('cloud-password').value;
+      if (!email || password.length < 6) { showToast('กรอกอีเมลและรหัสผ่านอย่างน้อย 6 ตัว', '⚠️'); return; }
+      const { data, error } = await supabaseClient.auth.signUp({ email, password });
+      if (error) { showToast(error.message, '⚠️'); return; }
+      if (data.session) await handleCloudSession(data.session);
+      else showToast('สมัครสำเร็จ กรุณายืนยันอีเมลก่อนเข้าสู่ระบบ', '📧');
+    }
+
+    async function cloudSignIn() {
+      if (!supabaseClient) { showToast('กรุณาบันทึกการตั้งค่า Supabase ก่อน', '⚠️'); return; }
+      const email = document.getElementById('cloud-email').value.trim();
+      const password = document.getElementById('cloud-password').value;
+      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) { showToast(error.message, '⚠️'); return; }
+      await handleCloudSession(data.session);
+    }
+
+    async function cloudSignOut() {
+      if (!supabaseClient) return;
+      const { error } = await supabaseClient.auth.signOut();
+      if (error) showToast(error.message, '⚠️');
+      else { cloudUser = null; stopCloudRealtime(); updateCloudAccountUI(); updateCloudStatus('ตั้งค่าซิงก์'); showToast('ออกจากระบบแล้ว'); }
+    }
+
+    async function handleCloudSession(session) {
+      if (!session?.user || !supabaseClient) return;
+      const changedUser = cloudUser?.id !== session.user.id;
+      cloudUser = session.user;
+      updateCloudAccountUI();
+      updateCloudStatus('กำลังซิงก์…');
+      if (changedUser) await pullInitialCloudState();
+      startCloudRealtime();
+    }
+
+    async function pullInitialCloudState() {
+      const { data, error } = await supabaseClient.from('tcg_user_data').select('state').eq('user_id', cloudUser.id).maybeSingle();
+      if (error) { console.error(error); updateCloudStatus('เชื่อมต่อฐานข้อมูลไม่ได้'); showToast('อ่านข้อมูล Cloud ไม่สำเร็จ ตรวจสอบ SQL/RLS', '⚠️'); return; }
+      if (data?.state && Array.isArray(data.state.series)) {
+        applyingCloudState = true;
+        appState = data.state;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        currentSeriesId = appState.activeSeriesId || appState.series[0]?.id || null;
+        renderAll();
+        applyingCloudState = false;
+        updateCloudStatus('ซิงก์แล้ว');
+        showToast('โหลดข้อมูลจาก Cloud สำเร็จ', '☁️');
+      } else {
+        await saveStateToCloud();
+        updateCloudStatus('ซิงก์แล้ว');
+        showToast('เริ่มซิงก์ข้อมูลชุดนี้ขึ้น Cloud แล้ว', '☁️');
+      }
+    }
+
+    async function saveStateToCloud() {
+      if (!cloudUser || !supabaseClient || applyingCloudState) return;
+      updateCloudStatus('กำลังบันทึก…');
+      const payload = { user_id: cloudUser.id, state: appState, updated_at: new Date().toISOString() };
+      const { error } = await supabaseClient.from('tcg_user_data').upsert(payload, { onConflict: 'user_id' });
+      if (error) { console.error(error); updateCloudStatus('ซิงก์มีปัญหา'); showToast('บันทึก Cloud ไม่สำเร็จ: ' + error.message, '⚠️'); }
+      else updateCloudStatus('ซิงก์แล้ว');
+    }
+
+    function startCloudRealtime() {
+      if (!supabaseClient || !cloudUser) return;
+      stopCloudRealtime();
+      cloudChannel = supabaseClient.channel('tcg-sync-' + cloudUser.id)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'tcg_user_data', filter: 'user_id=eq.' + cloudUser.id }, (payload) => {
+          if (!payload.new?.state) return;
+          applyingCloudState = true;
+          appState = payload.new.state;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+          currentSeriesId = appState.activeSeriesId || appState.series[0]?.id || null;
+          renderAll();
+          applyingCloudState = false;
+          updateCloudStatus('ซิงก์แล้ว');
+        }).subscribe();
+    }
+    function stopCloudRealtime() { if (cloudChannel && supabaseClient) supabaseClient.removeChannel(cloudChannel); cloudChannel = null; }
+    function updateCloudStatus(label) { const el = document.getElementById('cloud-status-label'); if (el) el.textContent = label; }
+    function updateCloudAccountUI() {
+      const status = document.getElementById('cloud-account-status');
+      const signout = document.getElementById('cloud-signout-btn');
+      if (!status) return;
+      if (cloudUser) { status.textContent = 'เข้าสู่ระบบแล้ว: ' + cloudUser.email; signout.classList.remove('hidden'); updateCloudStatus('☁️ ซิงก์แล้ว'); }
+      else { status.textContent = supabaseClient ? 'เชื่อมต่อโปรเจกต์แล้ว — กรุณาเข้าสู่ระบบ' : 'ยังไม่ได้เชื่อมต่อบัญชี'; signout.classList.add('hidden'); }
+    }
+
+    // ==================== CORE CALCULATIONS (คำนวณครบชุด) ====================
+    /**
+     * คำนวณสถิติของรุ่นการ์ด 1 รุ่น
+     * - completeSets: จำนวนชุดที่ครบสมบูรณ์ = ค่าต่ำสุด (Min) ของจำนวนการ์ดทุกใบในรุ่นนั้น
+     * - uniqueOwned: จำนวนแบบการ์ดที่มีอย่างน้อย 1 ใบ
+     * - totalStock: จำนวนการ์ดรวมทุกใบในสต๊อกของรุ่นนี้
+     * - missingCount: จำนวนแบบการ์ดที่ยังมี 0 ใบ
+     * - bottleneckCount: จำนวนแบบการ์ดที่ทำให้ยังไม่ครบชุดถัดไป (มีจำนวนเท่ากับ completeSets)
+     */
+    function calculateSeriesStats(series) {
+      if (!series || !series.cards || series.cards.length === 0) {
+        return { completeSets: 0, uniqueOwned: 0, totalStock: 0, missingCount: 0, bottleneckCount: 0, percentUnique: 0 };
+      }
+      let minQty = Infinity;
+      let uniqueOwned = 0;
+      let totalStock = 0;
+      let missingCount = 0;
+
+      for (const card of series.cards) {
+        const q = Number(card.qty) || 0;
+        if (q < minQty) minQty = q;
+        if (q > 0) uniqueOwned++;
+        else missingCount++;
+        totalStock += q;
+      }
+
+      if (minQty === Infinity) minQty = 0;
+      const bottleneckCount = series.cards.filter(c => (Number(c.qty) || 0) === minQty).length;
+      const percentUnique = Math.round((uniqueOwned / series.cards.length) * 100);
+
+      return {
+        completeSets: minQty,
+        uniqueOwned,
+        totalStock,
+        missingCount,
+        bottleneckCount,
+        percentUnique
+      };
+    }
+
+    // ==================== NAVIGATION & RENDERING ====================
+    function switchTab(tabName) {
+      currentTab = tabName;
+      const dashView = document.getElementById('view-dashboard');
+      const stockView = document.getElementById('view-stock');
+      const tabDash = document.getElementById('tab-dashboard');
+      const tabStock = document.getElementById('tab-stock');
+
+      if (tabName === 'dashboard') {
+        dashView.classList.remove('hidden');
+        stockView.classList.add('hidden');
+        tabDash.className = 'btn-press py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition bg-indigo-600 text-white shadow';
+        tabStock.className = 'btn-press py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition text-slate-300 hover:text-white hover:bg-white/5';
+        renderDashboard();
+      } else {
+        dashView.classList.add('hidden');
+        stockView.classList.remove('hidden');
+        tabStock.className = 'btn-press py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition bg-indigo-600 text-white shadow';
+        tabDash.className = 'btn-press py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition text-slate-300 hover:text-white hover:bg-white/5';
+        renderStockView();
+      }
+    }
+
+    function openSeriesInStock(seriesId) {
+      currentSeriesId = seriesId;
+      appState.activeSeriesId = seriesId;
+      saveState();
+      switchTab('stock');
+    }
+
+    function renderAll() {
+      renderDashboard();
+      renderStockView();
+    }
+
+    /**
+     * แสดงผลหน้าภาพรวมสรุปครบชุด (Dashboard)
+     */
+    function renderDashboard() {
+      const sampleBanner = document.getElementById('sample-banner');
+      if (appState.isSampleData && appState.series.length > 0) {
+        sampleBanner.classList.remove('hidden');
+      } else {
+        sampleBanner.classList.add('hidden');
+      }
+
+      let grandTotalSets = 0;
+      let grandTotalCards = 0;
+
+      const listContainer = document.getElementById('dashboard-series-list');
+      listContainer.innerHTML = '';
+
+      if (appState.series.length === 0) {
+        listContainer.innerHTML = `
+          <div class="bg-white rounded-2xl p-8 text-center border border-dashed border-slate-300 space-y-3">
+            <div class="text-4xl">🃏</div>
+            <h3 class="text-sm font-bold text-slate-700">ยังไม่มีรายการรุ่นการ์ดในระบบ</h3>
+            <p class="text-xs text-slate-500">กดปุ่ม "+ เพิ่มรุ่นการ์ดใหม่" ด้านบนเพื่อเริ่มสร้างชุดการ์ดและนับสต๊อกได้เลย</p>
+            <button onclick="openSeriesModal()" class="btn-press inline-flex items-center gap-1.5 bg-indigo-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow">
+              <span>+ สร้างรุ่นการ์ดแรกของคุณ</span>
+            </button>
+          </div>
+        `;
+      } else {
+        appState.series.forEach(series => {
+          const stats = calculateSeriesStats(series);
+          grandTotalSets += stats.completeSets;
+          grandTotalCards += stats.totalStock;
+
+          const isComplete = stats.completeSets > 0;
+          const badgeClass = isComplete
+            ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+            : 'bg-amber-100 text-amber-800 border-amber-200';
+
+          const cardEl = document.createElement('div');
+          cardEl.className = 'bg-white rounded-2xl p-3.5 sm:p-4 shadow-xs border border-slate-200/80 hover:border-indigo-300 transition cursor-pointer';
+          cardEl.onclick = () => openSeriesInStock(series.id);
+
+          cardEl.innerHTML = `
+            <div class="flex items-start gap-3">
+              <!-- ภาพหน้าปกรุ่นการ์ด (แตะเพื่อขยายดูภาพใหญ่) -->
+              <div onclick="event.stopPropagation(); openSeriesCoverModal('${series.id}')" class="relative shrink-0 w-16 h-20 sm:w-20 sm:h-24 rounded-xl bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center shadow-2xs group">
+                ${series.coverImage
+                  ? `<img src="${series.coverImage}" alt="${escapeHTML(series.name)}" class="w-full h-full object-cover" />
+                     <span class="absolute bottom-1 right-1 bg-slate-900/70 text-white text-[9px] px-1.5 py-0.5 rounded-md">🔍</span>`
+                  : `<div class="flex flex-col items-center justify-center text-slate-400 p-1 text-center">
+                      <svg class="w-6 h-6 mb-0.5 opacity-70" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                        <rect x="4" y="3" width="12" height="16" rx="2" />
+                        <path d="M16 7h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-1" />
+                      </svg>
+                      <span class="text-[9px] leading-tight">ไม่มีภาพรุ่น</span>
+                    </div>`
+                }
+              </div>
+
+              <!-- ข้อมูลชื่อรุ่น สถานะครบชุด และปุ่มแนบภาพรุ่น -->
+              <div class="flex-1 min-w-0">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <h3 class="text-sm sm:text-base font-bold text-slate-800 truncate">${escapeHTML(series.name)}</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">ชุดละ <span class="font-semibold text-slate-700">${series.cards.length}</span> ใบ ${series.note ? '• ' + escapeHTML(series.note) : ''}</p>
+                  </div>
+                  <div class="shrink-0 text-right">
+                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold border ${badgeClass}">
+                      ${isComplete ? '🏆 ครบ ' + stats.completeSets + ' ชุด' : '⏳ ยังไม่ครบชุด'}
+                    </span>
+                  </div>
+                </div>
+
+                <!-- ปุ่มลัดแนบภาพรุ่น / เปลี่ยนภาพ ตรงหน้าสรุป -->
+                <div class="mt-2.5 flex items-center gap-2" onclick="event.stopPropagation()">
+                  <label class="btn-press cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition ${series.coverImage ? 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200' : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border-indigo-200'}">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                    <span>${series.coverImage ? 'เปลี่ยนภาพรุ่น' : 'แนบภาพรุ่น'}</span>
+                    <input type="file" accept="image/*" class="hidden" onchange="handleSeriesCoverUpload(event, '${series.id}')" />
+                  </label>
+                  ${series.coverImage ? `
+                    <button type="button" onclick="openSeriesCoverModal('${series.id}')" class="btn-press px-2.5 py-1.5 rounded-xl text-xs font-medium text-slate-500 hover:text-indigo-600 hover:bg-slate-50">
+                      ดูภาพใหญ่
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+            </div>
+
+            <!-- Progress Bar ความคืบหน้าของชุดถัดไป -->
+            <div class="mt-3">
+              <div class="flex justify-between text-[11px] mb-1">
+                <span class="text-slate-500">มีแบบไม่ซ้ำ: <strong class="text-slate-700">${stats.uniqueOwned}/${series.cards.length} ใบ</strong> (${stats.percentUnique}%)</span>
+                <span class="text-slate-500">รวมในสต๊อก: <strong class="text-indigo-600">${stats.totalStock} ใบ</strong></span>
+              </div>
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full ${isComplete ? 'bg-emerald-500' : 'bg-indigo-500'} rounded-full transition-all duration-300" style="width: ${stats.percentUnique}%"></div>
+              </div>
+            </div>
+
+            <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px]">
+              <span class="text-slate-500">
+                ${stats.completeSets === 0
+                  ? `ขาดอีก <strong class="text-rose-600">${stats.missingCount} ใบ</strong> จะครบชุดที่ 1`
+                  : `ขาดอีก <strong class="text-amber-600">${stats.bottleneckCount} ใบ</strong> จะครบชุดที่ ${stats.completeSets + 1}`}
+              </span>
+              <span class="text-indigo-600 font-semibold flex items-center gap-0.5">
+                นับสต๊อกรายใบ <span>›</span>
+              </span>
+            </div>
+          `;
+          listContainer.appendChild(cardEl);
+        });
+      }
+
+      document.getElementById('stat-total-series').textContent = appState.series.length;
+      document.getElementById('stat-total-complete-sets').textContent = grandTotalSets;
+      document.getElementById('stat-total-cards').textContent = grandTotalCards;
+    }
+
+    /**
+     * แสดงผลหน้านับสต๊อกรายใบ (Stock Manager)
+     */
+    function renderStockView() {
+      const selector = document.getElementById('series-selector');
+      selector.innerHTML = '';
+
+      if (appState.series.length === 0) {
+        selector.innerHTML = '<option value="">-- กรุณาเพิ่มรุ่นการ์ดก่อน --</option>';
+        document.getElementById('active-series-summary').innerHTML = '<p class="text-xs text-slate-500 text-center py-2">ยังไม่มีรุ่นการ์ด กด "+ รุ่นใหม่" เพื่อเริ่มต้น</p>';
+        document.getElementById('cards-container').innerHTML = '';
+        return;
+      }
+
+      // ตรวจสอบว่า currentSeriesId ยังมีอยู่จริง
+      if (!appState.series.some(s => s.id === currentSeriesId)) {
+        currentSeriesId = appState.series[0].id;
+      }
+
+      appState.series.forEach(s => {
+        const stats = calculateSeriesStats(s);
+        const opt = document.createElement('option');
+        opt.value = s.id;
+        opt.textContent = `${s.name} (${s.cards.length} ใบ) — ครบ ${stats.completeSets} ชุด`;
+        if (s.id === currentSeriesId) opt.selected = true;
+        selector.appendChild(opt);
+      });
+
+      renderActiveSeriesSummary();
+      renderCardGrid();
+    }
+
+    function onSelectSeriesChange(newId) {
+      currentSeriesId = newId;
+      appState.activeSeriesId = newId;
+      saveState();
+      renderActiveSeriesSummary();
+      renderCardGrid();
+    }
+
+    function renderActiveSeriesSummary() {
+      const series = appState.series.find(s => s.id === currentSeriesId);
+      if (!series) return;
+      const stats = calculateSeriesStats(series);
+
+      const summaryBox = document.getElementById('active-series-summary');
+      summaryBox.innerHTML = `
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="bg-white rounded-lg p-2 border border-slate-200/60">
+            <div class="text-base sm:text-lg font-bold ${stats.completeSets > 0 ? 'text-emerald-600' : 'text-amber-600'}">
+              ${stats.completeSets} ชุด
+            </div>
+            <div class="text-[10px] text-slate-500">ครบชุดแล้ว</div>
+          </div>
+          <div class="bg-white rounded-lg p-2 border border-slate-200/60">
+            <div class="text-base sm:text-lg font-bold text-slate-800">
+              ${stats.uniqueOwned}/${series.cards.length}
+            </div>
+            <div class="text-[10px] text-slate-500">มีแบบไม่ซ้ำ</div>
+          </div>
+          <div class="bg-white rounded-lg p-2 border border-slate-200/60">
+            <div class="text-base sm:text-lg font-bold text-indigo-600">
+              ${stats.totalStock} ใบ
+            </div>
+            <div class="text-[10px] text-slate-500">สต๊อกรวมรุ่นนี้</div>
+          </div>
+        </div>
+        <div class="mt-2 text-[11px] text-center text-slate-600 bg-white/80 py-1.5 px-2 rounded-lg border border-slate-100">
+          ${stats.completeSets === 0
+            ? `🎯 ขาดอีก <strong class="text-rose-600">${stats.missingCount} ใบ</strong> เพื่อครบชุดแรก`
+            : `🎯 ขาดอีก <strong class="text-amber-600">${stats.bottleneckCount} ใบ</strong> (ใบที่มี ${stats.completeSets} ใบ) เพื่อครบชุดที่ ${stats.completeSets + 1}`}
+        </div>
+      `;
+    }
+
+    function setCardFilter(filterType) {
+      currentFilter = filterType;
+      const filters = ['all', 'missing', 'bottleneck', 'instock'];
+      filters.forEach(f => {
+        const btn = document.getElementById(`filter-${f}`);
+        if (f === filterType) {
+          btn.className = 'btn-press shrink-0 px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-semibold';
+        } else {
+          btn.className = 'btn-press shrink-0 px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200';
+        }
+      });
+      renderCardGrid();
+    }
+
+    function clearSearch() {
+      document.getElementById('card-search-input').value = '';
+      renderCardGrid();
+    }
+
+    /**
+     * แสดงรายการการ์ดแต่ละใบในรุ่นที่เลือก
+     */
+    function renderCardGrid() {
+      const series = appState.series.find(s => s.id === currentSeriesId);
+      const container = document.getElementById('cards-container');
+      if (!series) {
+        container.innerHTML = '';
+        return;
+      }
+
+      const searchInput = document.getElementById('card-search-input');
+      const query = searchInput.value.trim().toLowerCase();
+      document.getElementById('clear-search-btn').classList.toggle('hidden', query.length === 0);
+
+      const stats = calculateSeriesStats(series);
+      const padLen = String(series.cards.length).length < 3 ? 3 : String(series.cards.length).length;
+
+      container.innerHTML = '';
+      let renderedCount = 0;
+
+      series.cards.forEach((card, index) => {
+        const qty = Number(card.qty) || 0;
+        const cardNumDisplay = `${card.number}/${String(series.cards.length).padStart(padLen, '0')}`;
+
+        // กรองตามคำค้นหา
+        if (query) {
+          const matchNum = card.number.toLowerCase().includes(query) || cardNumDisplay.includes(query);
+          const matchName = (card.name || '').toLowerCase().includes(query);
+          if (!matchNum && !matchName) return;
+        }
+
+        // กรองตามสถานะ
+        if (currentFilter === 'missing' && qty > 0) return;
+        if (currentFilter === 'instock' && qty === 0) return;
+        if (currentFilter === 'bottleneck' && qty !== stats.completeSets) return;
+
+        renderedCount++;
+
+        const isMissing = qty === 0;
+        const isBottleneck = qty === stats.completeSets;
+
+        const cardBorderClass = isMissing
+          ? 'border-rose-200 bg-rose-50/30'
+          : isBottleneck
+            ? 'border-amber-200 bg-amber-50/20'
+            : 'border-emerald-200/80 bg-white';
+
+        const cardEl = document.createElement('div');
+        cardEl.className = `rounded-2xl p-3 border shadow-2xs flex items-center gap-3 transition ${cardBorderClass}`;
+
+        cardEl.innerHTML = `
+          <!-- รูปภาพการ์ด (แตะเพื่อดูภาพใหญ่หรืออัปโหลดรูป) -->
+          <div class="relative shrink-0 w-16 h-22 sm:w-18 sm:h-24 rounded-xl bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center group">
+            ${card.image
+              ? `<img src="${card.image}" alt="${escapeHTML(card.number)}" onclick="openCardDetailModal(${index})" class="w-full h-full object-cover cursor-pointer" />`
+              : `<button onclick="openCardDetailModal(${index})" class="w-full h-full flex flex-col items-center justify-center text-slate-400 hover:text-indigo-600 p-1">
+                  <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                  </svg>
+                  <span class="text-[9px] leading-tight font-medium">แนบรูป</span>
+                </button>`
+            }
+            <!-- ปุ่มกล้องมุมขวาล่างสำหรับอัปโหลดรวดเร็ว -->
+            <label title="แนบรูปการ์ด" class="cursor-pointer absolute bottom-1 right-1 w-6 h-6 rounded-lg bg-slate-900/75 text-white flex items-center justify-center shadow hover:bg-indigo-600">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              <input type="file" accept="image/*" class="hidden" onchange="handleDirectImageUpload(event, ${index})" />
+            </label>
+          </div>
+
+          <!-- ข้อมูลการ์ด & ปุ่มนับสต๊อก -->
+          <div class="flex-1 min-w-0 flex flex-col justify-between h-full">
+            <div>
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-xs font-bold px-2 py-0.5 rounded-md ${isMissing ? 'bg-rose-100 text-rose-700' : 'bg-slate-800 text-white'}">
+                  ${cardNumDisplay}
+                </span>
+                ${isMissing
+                  ? '<span class="text-[10px] font-semibold text-rose-600">ขาดสต๊อก</span>'
+                  : isBottleneck
+                    ? '<span class="text-[10px] font-semibold text-amber-600">ตัวฉุดชุดถัดไป</span>'
+                    : '<span class="text-[10px] font-semibold text-emerald-600">มีสต๊อก</span>'
+                }
+              </div>
+
+              <!-- ชื่อการ์ด (แตะแก้ไขได้ทันที) -->
+              <input
+                type="text"
+                value="${escapeHTML(card.name || '')}"
+                onchange="updateCardName(${index}, this.value)"
+                placeholder="แตะเพื่อใส่ชื่อการ์ด..."
+                class="w-full mt-1.5 text-xs sm:text-sm font-medium text-slate-700 bg-transparent border-b border-transparent focus:border-indigo-400 focus:bg-white focus:outline-none px-0.5 py-0.5 truncate"
+              />
+            </div>
+
+            <!-- ปุ่มควบคุมจำนวน (- / ตัวเลข / +) ขนาดใหญ่กดง่ายด้วยนิ้วโป้ง -->
+            <div class="mt-2.5 flex items-center justify-between bg-slate-100/90 p-1 rounded-xl border border-slate-200/70">
+              <button
+                type="button"
+                onclick="changeCardQty(${index}, -1)"
+                class="btn-press w-10 h-9 rounded-lg bg-white text-slate-700 hover:bg-rose-50 hover:text-rose-600 font-bold text-lg shadow-2xs flex items-center justify-center border border-slate-200/60"
+                aria-label="ลดจำนวน"
+              >−</button>
+
+              <input
+                type="number"
+                min="0"
+                max="9999"
+                value="${qty}"
+                onchange="setCardQty(${index}, this.value)"
+                onfocus="this.select()"
+                class="w-14 text-center bg-transparent font-bold text-base ${qty === 0 ? 'text-rose-600' : 'text-slate-800'} focus:outline-none"
+                aria-label="จำนวนการ์ด"
+              />
+
+              <button
+                type="button"
+                onclick="changeCardQty(${index}, 1)"
+                class="btn-press w-10 h-9 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 font-bold text-lg shadow-2xs flex items-center justify-center"
+                aria-label="เพิ่มจำนวน"
+              >+</button>
+            </div>
+          </div>
+        `;
+
+        container.appendChild(cardEl);
+      });
+
+      if (renderedCount === 0) {
+        container.innerHTML = `
+          <div class="col-span-full bg-white rounded-2xl p-6 text-center border border-slate-200 text-xs text-slate-500">
+            ไม่พบการ์ดที่ตรงกับเงื่อนไขการค้นหาหรือตัวกรองนี้
+          </div>
+        `;
+      }
+    }
+
+    // ==================== STOCK ACTIONS ====================
+    function changeCardQty(cardIndex, delta) {
+      const series = appState.series.find(s => s.id === currentSeriesId);
+      if (!series || !series.cards[cardIndex]) return;
+
+      const current = Number(series.cards[cardIndex].qty) || 0;
+      const next = Math.max(0, current + delta);
+      series.cards[cardIndex].qty = next;
+      saveState();
+      renderActiveSeriesSummary();
+      renderCardGrid();
+    }
+
+    function setCardQty(cardIndex, rawValue) {
+      const series = appState.series.find(s => s.id === currentSeriesId);
+      if (!series || !series.cards[cardIndex]) return;
+
+      const parsed = Math.max(0, parseInt(rawValue, 10) || 0);
+      series.cards[cardIndex].qty = parsed;
+      saveState();
+      renderActiveSeriesSummary();
+      renderCardGrid();
+    }
+
+    function updateCardName(cardIndex, newName) {
+      const series = appState.series.find(s => s.id === currentSeriesId);
+      if (!series || !series.cards[cardIndex]) return;
+      series.cards[cardIndex].name = newName.trim();
+      saveState();
+    }
+
+    // ==================== IMAGE COMPRESSION & UPLOAD ====================
+    /**
+     * บีบอัดรูปภาพจากกล้องมือถือหรือแกลเลอรีด้วย HTML5 Canvas
+     * ลดขนาดความกว้างสูงสุดไม่เกิน 280px และคุณภาพ JPEG 0.72
+     * เพื่อให้เก็บได้หลายร้อยรูปใน localStorage โดยไม่เต็มหน่วยความจำ
+     */
+    function compressImageFile(file, maxWidth = 280, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const img = new Image();
+          img.onload = () => {
+            let width = img.width;
+            let height = img.height;
+
+            if (width > maxWidth) {
+              height = Math.round((height * maxWidth) / width);
+              width = maxWidth;
+            }
+
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+
+            const compressedDataUrl = canvas.toDataURL('image/jpeg', quality);
+            resolve(compressedDataUrl);
+          };
+          img.onerror = reject;
+          img.src = event.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleDirectImageUpload(event, cardIndex) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      try {
+        const compressed = await compressImageFile(file);
+        const series = appState.series.find(s => s.id === currentSeriesId);
+        if (series && series.cards[cardIndex]) {
+          series.cards[cardIndex].image = compressed;
+          saveState();
+          renderCardGrid();
+          showToast('แนบรูปภาพการ์ดเรียบร้อย', '📸');
+        }
+      } catch (err) {
+        showToast('ไม่สามารถอ่านไฟล์รูปภาพได้', '⚠️');
+      }
+      event.target.value = '';
+    }
+
+    /**
+     * อัปโหลดและบีบอัดภาพหน้าปกรุ่นการ์ดโดยตรงจากหน้าสรุป (maxWidth 450px, quality 0.78)
+     */
+    async function handleSeriesCoverUpload(event, seriesId) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      try {
+        const compressed = await compressImageFile(file, 450, 0.78);
+        const series = appState.series.find(s => s.id === seriesId);
+        if (series) {
+          series.coverImage = compressed;
+          saveState();
+          renderDashboard();
+          showToast('แนบภาพรุ่นการ์ดเรียบร้อย', '🖼️');
+        }
+      } catch (err) {
+        showToast('ไม่สามารถอ่านไฟล์รูปภาพได้', '⚠️');
+      }
+      event.target.value = '';
+    }
+
+    // ==================== SERIES COVER LIGHTBOX MODAL ====================
+    function openSeriesCoverModal(seriesId) {
+      const series = appState.series.find(s => s.id === seriesId);
+      if (!series) return;
+
+      modalCoverSeriesId = seriesId;
+      document.getElementById('cover-modal-title').textContent = series.name;
+
+      const imgEl = document.getElementById('cover-modal-img');
+      const noImgEl = document.getElementById('cover-modal-no-img');
+      const removeBtn = document.getElementById('cover-modal-remove-btn');
+
+      if (series.coverImage) {
+        imgEl.src = series.coverImage;
+        imgEl.classList.remove('hidden');
+        noImgEl.classList.add('hidden');
+        removeBtn.classList.remove('hidden');
+      } else {
+        imgEl.src = '';
+        imgEl.classList.add('hidden');
+        noImgEl.classList.remove('hidden');
+        removeBtn.classList.add('hidden');
+      }
+
+      document.getElementById('series-cover-modal').classList.remove('hidden');
+    }
+
+    function closeSeriesCoverModal() {
+      document.getElementById('series-cover-modal').classList.add('hidden');
+      modalCoverSeriesId = null;
+    }
+
+    async function handleCoverModalUpload(event) {
+      if (!modalCoverSeriesId) return;
+      const targetId = modalCoverSeriesId;
+      await handleSeriesCoverUpload(event, targetId);
+      openSeriesCoverModal(targetId);
+    }
+
+    function removeCoverFromModal() {
+      if (!modalCoverSeriesId) return;
+      const series = appState.series.find(s => s.id === modalCoverSeriesId);
+      if (series) {
+        series.coverImage = null;
+        saveState();
+        renderDashboard();
+        openSeriesCoverModal(modalCoverSeriesId);
+        showToast('ลบภาพรุ่นการ์ดแล้ว', '🗑️');
+      }
+    }
+
+    // ==================== CARD DETAIL MODAL ====================
+    function openCardDetailModal(cardIndex) {
+      const series = appState.series.find(s => s.id === currentSeriesId);
+      if (!series || !series.cards[cardIndex]) return;
+
+      modalCardIndex = cardIndex;
+      const card = series.cards[cardIndex];
+      const padLen = String(series.cards.length).length < 3 ? 3 : String(series.cards.length).length;
+
+      document.getElementById('modal-card-badge').textContent = `${series.name} • #${card.number}/${String(series.cards.length).padStart(padLen, '0')}`;
+      document.getElementById('modal-card-name-input').value = card.name || '';
+
+      const imgEl = document.getElementById('modal-card-img');
+      const noImgEl = document.getElementById('modal-card-no-img');
+      const removeBtn = document.getElementById('modal-remove-img-btn');
+
+      if (card.image) {
+        imgEl.src = card.image;
+        imgEl.classList.remove('hidden');
+        noImgEl.classList.add('hidden');
+        removeBtn.classList.remove('hidden');
+      } else {
+        imgEl.src = '';
+        imgEl.classList.add('hidden');
+        noImgEl.classList.remove('hidden');
+        removeBtn.classList.add('hidden');
+      }
+
+      document.getElementById('card-detail-modal').classList.remove('hidden');
+    }
+
+    function closeCardDetailModal() {
+      document.getElementById('card-detail-modal').classList.add('hidden');
+      modalCardIndex = null;
+      renderCardGrid();
+    }
+
+    async function handleModalImageUpload(event) {
+      if (modalCardIndex === null) return;
+      await handleDirectImageUpload(event, modalCardIndex);
+      openCardDetailModal(modalCardIndex);
+    }
+
+    function removeModalCardImage() {
+      if (modalCardIndex === null) return;
+      const series = appState.series.find(s => s.id === currentSeriesId);
+      if (series && series.cards[modalCardIndex]) {
+        series.cards[modalCardIndex].image = null;
+        saveState();
+        openCardDetailModal(modalCardIndex);
+        showToast('ลบรูปภาพการ์ดแล้ว', '🗑️');
+      }
+    }
+
+    function updateModalCardName(val) {
+      if (modalCardIndex === null) return;
+      updateCardName(modalCardIndex, val);
+    }
+
+    // ==================== SERIES CRUD MODAL ====================
+    function openSeriesModal(editId = null) {
+      const modal = document.getElementById('series-modal');
+      const title = document.getElementById('series-modal-title');
+      const idInput = document.getElementById('edit-series-id');
+      const nameInput = document.getElementById('series-name-input');
+      const countInput = document.getElementById('series-count-input');
+      const noteInput = document.getElementById('series-note-input');
+      const deleteBtn = document.getElementById('delete-series-btn');
+
+      if (editId) {
+        const series = appState.series.find(s => s.id === editId);
+        if (!series) return;
+        title.textContent = 'แก้ไขข้อมูลรุ่นการ์ด';
+        idInput.value = series.id;
+        nameInput.value = series.name;
+        countInput.value = series.cards.length;
+        noteInput.value = series.note || '';
+        tempSeriesModalCover = series.coverImage || null;
+        deleteBtn.classList.remove('hidden');
+      } else {
+        title.textContent = 'เพิ่มรุ่นการ์ดใหม่';
+        idInput.value = '';
+        nameInput.value = '';
+        countInput.value = '';
+        noteInput.value = '';
+        tempSeriesModalCover = null;
+        deleteBtn.classList.add('hidden');
+      }
+
+      updateSeriesModalCoverPreview();
+      modal.classList.remove('hidden');
+    }
+
+    function updateSeriesModalCoverPreview() {
+      const previewImg = document.getElementById('series-modal-cover-preview');
+      const placeholder = document.getElementById('series-modal-cover-placeholder');
+      const removeBtn = document.getElementById('series-modal-remove-cover-btn');
+
+      if (tempSeriesModalCover) {
+        previewImg.src = tempSeriesModalCover;
+        previewImg.classList.remove('hidden');
+        placeholder.classList.add('hidden');
+        removeBtn.classList.remove('hidden');
+      } else {
+        previewImg.src = '';
+        previewImg.classList.add('hidden');
+        placeholder.classList.remove('hidden');
+        removeBtn.classList.add('hidden');
+      }
+    }
+
+    async function handleSeriesModalCoverUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        tempSeriesModalCover = await compressImageFile(file, 450, 0.78);
+        updateSeriesModalCoverPreview();
+      } catch (err) {
+        showToast('ไม่สามารถอ่านไฟล์รูปภาพได้', '⚠️');
+      }
+      event.target.value = '';
+    }
+
+    function removeSeriesModalCover() {
+      tempSeriesModalCover = null;
+      updateSeriesModalCoverPreview();
+    }
+
+    function closeSeriesModal() {
+      document.getElementById('series-modal').classList.add('hidden');
+    }
+
+    function saveSeries(event) {
+      event.preventDefault();
+      const editId = document.getElementById('edit-series-id').value;
+      const name = document.getElementById('series-name-input').value.trim();
+      const totalCards = Math.min(500, Math.max(1, parseInt(document.getElementById('series-count-input').value, 10) || 1));
+      const note = document.getElementById('series-note-input').value.trim();
+
+      if (!name) return;
+
+      const padLen = String(totalCards).length < 3 ? 3 : String(totalCards).length;
+
+      if (editId) {
+        // แก้ไขรุ่นที่มีอยู่เดิม พร้อมปรับจำนวนใบ (รักษาสต๊อกและรูปภาพเดิมไว้)
+        const series = appState.series.find(s => s.id === editId);
+        if (series) {
+          series.name = name;
+          series.note = note;
+          series.totalCards = totalCards;
+          series.coverImage = tempSeriesModalCover;
+
+          const updatedCards = [];
+          for (let i = 0; i < totalCards; i++) {
+            const numStr = String(i + 1).padStart(padLen, '0');
+            if (series.cards[i]) {
+              updatedCards.push({
+                ...series.cards[i],
+                number: numStr
+              });
+            } else {
+              updatedCards.push({
+                number: numStr,
+                name: '',
+                qty: 0,
+                image: null
+              });
+            }
+          }
+          series.cards = updatedCards;
+          showToast('อัปเดตข้อมูลรุ่นการ์ดแล้ว', '✅');
+        }
+      } else {
+        // สร้างรุ่นใหม่
+        const newId = 'series_' + Date.now();
+        const cards = Array.from({ length: totalCards }, (_, i) => ({
+          number: String(i + 1).padStart(padLen, '0'),
+          name: '',
+          qty: 0,
+          image: null
+        }));
+
+        appState.series.push({
+          id: newId,
+          name,
+          totalCards,
+          note,
+          coverImage: tempSeriesModalCover,
+          cards
+        });
+        currentSeriesId = newId;
+        appState.activeSeriesId = newId;
+        showToast(`สร้างรุ่น "${name}" (${totalCards} ใบ) สำเร็จ`, '🎉');
+      }
+
+      saveState();
+      closeSeriesModal();
+      renderAll();
+    }
+
+    function deleteCurrentEditingSeries() {
+      const editId = document.getElementById('edit-series-id').value;
+      const series = appState.series.find(s => s.id === editId);
+      if (!series) return;
+
+      openConfirmDialog(
+        'ลบรุ่นการ์ดนี้?',
+        `ข้อมูลสต๊อกและรูปภาพทั้งหมดในรุ่น "${series.name}" จะถูกลบถาวร`,
+        () => {
+          appState.series = appState.series.filter(s => s.id !== editId);
+          if (currentSeriesId === editId) {
+            currentSeriesId = appState.series.length > 0 ? appState.series[0].id : null;
+            appState.activeSeriesId = currentSeriesId;
+          }
+          saveState();
+          closeSeriesModal();
+          renderAll();
+          showToast('ลบรุ่นการ์ดเรียบร้อยแล้ว', '🗑️');
+        }
+      );
+    }
+
+    function confirmClearSamples() {
+      openConfirmDialog(
+        'ล้างข้อมูลตัวอย่าง?',
+        'ระบบจะลบข้อมูลตัวอย่างทั้ง 2 รุ่นออก เพื่อให้คุณเริ่มเพิ่มรุ่นการ์ดของตัวเอง',
+        () => {
+          appState.series = [];
+          appState.activeSeriesId = null;
+          appState.isSampleData = false;
+          currentSeriesId = null;
+          saveState();
+          renderAll();
+          showToast('ล้างข้อมูลตัวอย่างเรียบร้อย', '✨');
+        }
+      );
+    }
+
+    // ==================== BACKUP, EXPORT & IMPORT ====================
+    function openBackupModal() {
+      // คำนวณขนาดพื้นที่ใช้งานใน localStorage
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || '';
+        const kb = (new Blob([raw]).size / 1024).toFixed(1);
+        document.getElementById('storage-usage-text').textContent = `พื้นที่จัดเก็บในเครื่อง: ${kb} KB / ~5,000 KB`;
+      } catch (e) {
+        document.getElementById('storage-usage-text').textContent = 'พื้นที่จัดเก็บในเครื่อง: พร้อมใช้งาน';
+      }
+      document.getElementById('backup-modal').classList.remove('hidden');
+    }
+
+    function closeBackupModal() {
+      document.getElementById('backup-modal').classList.add('hidden');
+    }
+
+    /**
+     * ส่งออกรายงานสรุปเป็นไฟล์ CSV (รองรับภาษาไทยใน Excel ด้วย UTF-8 BOM)
+     */
+    function exportToCSV() {
+      if (appState.series.length === 0) {
+        showToast('ไม่มีข้อมูลสำหรับส่งออก', '⚠️');
+        return;
+      }
+
+      let csvRows = [];
+      csvRows.push(['=== สรุปจำนวนครบชุดแยกตามรุ่น ===']);
+      csvRows.push(['ชื่อรุ่นการ์ด', 'จำนวนใบต่อชุด', 'ครบชุดแล้ว (ชุด)', 'มีแบบไม่ซ้ำ (ใบ)', 'การ์ดในสต๊อกรวม (ใบ)', 'หมายเหตุ']);
+
+      appState.series.forEach(s => {
+        const stats = calculateSeriesStats(s);
+        csvRows.push([
+          `"${(s.name || '').replace(/"/g, '""')}"`,
+          s.cards.length,
+          stats.completeSets,
+          stats.uniqueOwned,
+          stats.totalStock,
+          `"${(s.note || '').replace(/"/g, '""')}"`
+        ]);
+      });
+
+      csvRows.push([]);
+      csvRows.push(['=== รายละเอียดสต๊อกการ์ดรายใบ ===']);
+      csvRows.push(['ชื่อรุ่นการ์ด', 'เลขที่การ์ด', 'ชื่อการ์ด', 'จำนวนในสต๊อก (ใบ)', 'สถานะ']);
+
+      appState.series.forEach(s => {
+        s.cards.forEach(c => {
+          const qty = Number(c.qty) || 0;
+          csvRows.push([
+            `"${(s.name || '').replace(/"/g, '""')}"`,
+            `="${c.number}"`,
+            `"${(c.name || '').replace(/"/g, '""')}"`,
+            qty,
+            qty === 0 ? 'ขาดสต๊อก' : 'มีสต๊อก'
+          ]);
+        });
+      });
+
+      const csvContent = '\uFEFF' + csvRows.map(e => e.join(',')).join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const dateStr = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `สรุปสต๊อกการ์ดเกม_${dateStr}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('ดาวน์โหลดไฟล์ CSV เรียบร้อย', '📊');
+    }
+
+    function exportToJSON() {
+      const dataStr = JSON.stringify(appState, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const dateStr = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `tcg_stock_backup_${dateStr}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('สำรองข้อมูล JSON เรียบร้อย', '💾');
+    }
+
+    function importFromJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (imported && Array.isArray(imported.series)) {
+            appState = imported;
+            currentSeriesId = appState.series.length > 0 ? appState.series[0].id : null;
+            saveState();
+            closeBackupModal();
+            renderAll();
+            showToast('กู้คืนข้อมูลสำเร็จ!', '✅');
+          } else {
+            showToast('รูปแบบไฟล์ไม่ถูกต้อง', '⚠️');
+          }
+        } catch (err) {
+          showToast('ไม่สามารถอ่านไฟล์ JSON ได้', '⚠️');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function resetAllDataConfirm() {
+      openConfirmDialog(
+        'ล้างข้อมูลทั้งหมดในแอป?',
+        'ข้อมูลทุกรุ่นและรูปภาพทั้งหมดจะถูกลบออก ไม่สามารถกู้คืนได้หากไม่ได้สำรองไฟล์ไว้',
+        () => {
+          localStorage.removeItem(STORAGE_KEY);
+          appState = { series: [], activeSeriesId: null, isSampleData: false };
+          if (cloudUser && supabaseClient) saveStateToCloud();
+          currentSeriesId = null;
+          closeBackupModal();
+          renderAll();
+          showToast('ล้างข้อมูลทั้งหมดเรียบร้อย', '🗑️');
+        }
+      );
+    }
+
+    // ==================== UI HELPERS (MODAL & TOAST) ====================
+    function openConfirmDialog(title, message, onYes) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      confirmCallback = onYes;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirm-modal').classList.add('hidden');
+      confirmCallback = null;
+    }
+
+    document.getElementById('confirm-yes-btn').addEventListener('click', () => {
+      if (typeof confirmCallback === 'function') {
+        confirmCallback();
+      }
+      closeConfirmModal();
+    });
+
+    let toastTimer = null;
+    function showToast(message, icon = '✅') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = message;
+      document.getElementById('toast-icon').textContent = icon;
+      toast.classList.remove('hidden');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2600);
+    }
+
+    function escapeHTML(str) {
+      if (!str) return '';
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>
