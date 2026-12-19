@@ -481,11 +481,11 @@
 
     function initSampleData() {
       const sample1Cards = [
-        { number: '001', name: 'มังกรเพลิงเริ่มต้น', qty: 3, image: createPlaceholderCardSVG('#ef4444', '001', '🔥') },
-        { number: '002', name: 'เต่าวารีพิทักษ์', qty: 2, image: createPlaceholderCardSVG('#3b82f6', '002', '💧') },
-        { number: '003', name: 'พฤกษาโบราณ', qty: 2, image: createPlaceholderCardSVG('#10b981', '003', '🌿') },
-        { number: '004', name: 'สายฟ้าคำราม', qty: 4, image: createPlaceholderCardSVG('#f59e0b', '004', '⚡') },
-        { number: '005', name: 'อัศวินแสงศักดิ์สิทธิ์', qty: 2, image: createPlaceholderCardSVG('#8b5cf6', '005', '✨') }
+        { number: '001', name: 'มังกรเพลิงเริ่มต้น', qty: 3, price: '', image: createPlaceholderCardSVG('#ef4444', '001', '🔥') },
+        { number: '002', name: 'เต่าวารีพิทักษ์', qty: 2, price: '', image: createPlaceholderCardSVG('#3b82f6', '002', '💧') },
+        { number: '003', name: 'พฤกษาโบราณ', qty: 2, price: '', image: createPlaceholderCardSVG('#10b981', '003', '🌿') },
+        { number: '004', name: 'สายฟ้าคำราม', qty: 4, price: '', image: createPlaceholderCardSVG('#f59e0b', '004', '⚡') },
+        { number: '005', name: 'อัศวินแสงศักดิ์สิทธิ์', qty: 2, price: '', image: createPlaceholderCardSVG('#8b5cf6', '005', '✨') }
       ];
 
       const sample2Cards = Array.from({ length: 10 }, (_, idx) => {
@@ -495,6 +495,7 @@
           number: num,
           name: idx === 3 ? 'การ์ดแรร์ (ขาดใบนี้)' : idx === 7 ? 'การ์ดเวทมนตร์ (ขาดใบนี้)' : `การ์ดชุด B #${num}`,
           qty: qty,
+          price: '',
           image: null
         };
       });
@@ -1142,31 +1143,51 @@
               />
             </div>
 
-            <div class="mt-2.5 flex items-center justify-between bg-slate-100/90 p-1 rounded-xl border border-slate-200/70">
-              <button
-                type="button"
-                onclick="changeCardQty(${index}, -1)"
-                class="btn-press w-10 h-9 rounded-lg bg-white text-slate-700 hover:bg-rose-50 hover:text-rose-600 font-bold text-lg shadow-2xs flex items-center justify-center border border-slate-200/60"
-                aria-label="ลดจำนวน"
-              >−</button>
+            <div class="mt-2.5 grid grid-cols-2 gap-2 items-stretch">
+              <!-- ซ้าย: จำนวนสต๊อก (- / ตัวเลข / +) -->
+              <div class="flex items-center justify-between bg-slate-100/90 p-1 rounded-xl border border-slate-200/70">
+                <button
+                  type="button"
+                  onclick="changeCardQty(${index}, -1)"
+                  class="btn-press w-8 h-9 shrink-0 rounded-lg bg-white text-slate-700 hover:bg-rose-50 hover:text-rose-600 font-bold text-lg shadow-2xs flex items-center justify-center border border-slate-200/60"
+                  aria-label="ลดจำนวน"
+                >−</button>
 
-              <input
-                type="number"
-                min="0"
-                max="9999"
-                value="${qty}"
-                onchange="setCardQty(${index}, this.value)"
-                onfocus="this.select()"
-                class="w-14 text-center bg-transparent font-bold text-base ${qty === 0 ? 'text-rose-600' : 'text-slate-800'} focus:outline-none"
-                aria-label="จำนวนการ์ด"
-              />
+                <input
+                  type="number"
+                  min="0"
+                  max="9999"
+                  value="${qty}"
+                  onchange="setCardQty(${index}, this.value)"
+                  onfocus="this.select()"
+                  class="w-full min-w-0 text-center bg-transparent font-bold text-xl tabular-nums ${qty === 0 ? 'text-rose-600' : 'text-slate-800'} focus:outline-none"
+                  aria-label="จำนวนการ์ด"
+                />
 
-              <button
-                type="button"
-                onclick="changeCardQty(${index}, 1)"
-                class="btn-press w-10 h-9 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 font-bold text-lg shadow-2xs flex items-center justify-center"
-                aria-label="เพิ่มจำนวน"
-              >+</button>
+                <button
+                  type="button"
+                  onclick="changeCardQty(${index}, 1)"
+                  class="btn-press w-8 h-9 shrink-0 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 font-bold text-lg shadow-2xs flex items-center justify-center"
+                  aria-label="เพิ่มจำนวน"
+                >+</button>
+              </div>
+
+              <!-- ขวา: ราคาต่อใบ (฿ / ตัวเลขขนาดเท่าจำนวน / /ใบ) -->
+              <label class="flex items-center gap-1 bg-indigo-50/70 border border-indigo-200 focus-within:border-indigo-500 focus-within:ring-1 focus-within:ring-indigo-400 rounded-xl px-2.5 py-1">
+                <span class="text-base font-bold text-indigo-600 shrink-0">฿</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="any"
+                  value="${card.price !== undefined && card.price !== null && card.price !== '' ? card.price : ''}"
+                  onchange="updateCardPrice(${index}, this.value)"
+                  onfocus="this.select()"
+                  placeholder="0"
+                  class="w-full min-w-0 bg-transparent font-bold text-xl tabular-nums text-slate-900 focus:outline-none"
+                  aria-label="ราคาต่อใบ"
+                />
+                <span class="text-[11px] font-medium text-slate-400 shrink-0">/ใบ</span>
+              </label>
             </div>
           </div>
         `;
@@ -1213,6 +1234,14 @@
       const series = appState.series.find(s => s.id === currentSeriesId);
       if (!series || !series.cards[cardIndex]) return;
       series.cards[cardIndex].name = newName.trim();
+      saveState();
+    }
+
+    function updateCardPrice(cardIndex, rawValue) {
+      const series = appState.series.find(s => s.id === currentSeriesId);
+      if (!series || !series.cards[cardIndex]) return;
+      const trimmed = String(rawValue ?? '').trim();
+      series.cards[cardIndex].price = trimmed === '' ? '' : Math.max(0, Number(trimmed) || 0);
       saveState();
     }
 
@@ -1561,7 +1590,7 @@
             if (series.cards[i]) {
               updatedCards.push({ ...series.cards[i], number: numStr });
             } else {
-              updatedCards.push({ number: numStr, name: '', qty: 0, image: null });
+              updatedCards.push({ number: numStr, name: '', qty: 0, price: '', image: null });
             }
           }
           series.cards = updatedCards;
@@ -1581,6 +1610,7 @@
           number: String(i + 1).padStart(padLen, '0'),
           name: '',
           qty: 0,
+          price: '',
           image: null
         }));
 
@@ -1681,16 +1711,18 @@
 
       csvRows.push([]);
       csvRows.push(['=== รายละเอียดสต๊อกการ์ดรายใบ ===']);
-      csvRows.push(['ชื่อรุ่นการ์ด', 'เลขที่การ์ด', 'ชื่อการ์ด', 'จำนวนในสต๊อก (ใบ)', 'สถานะ']);
+      csvRows.push(['ชื่อรุ่นการ์ด', 'เลขที่การ์ด', 'ชื่อการ์ด', 'จำนวนในสต๊อก (ใบ)', 'ราคาต่อใบ (บาท)', 'สถานะ']);
 
       appState.series.forEach(s => {
         s.cards.forEach(c => {
           const qty = Number(c.qty) || 0;
+          const price = c.price !== undefined && c.price !== null && c.price !== '' ? Number(c.price) : '';
           csvRows.push([
             `"${(s.name || '').replace(/"/g, '""')}"`,
             `="${c.number}"`,
             `"${(c.name || '').replace(/"/g, '""')}"`,
             qty,
+            price,
             qty === 0 ? 'ขาดสต๊อก' : 'มีสต๊อก'
           ]);
         });
